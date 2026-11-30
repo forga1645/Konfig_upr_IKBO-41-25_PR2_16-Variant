@@ -1,32 +1,22 @@
 @echo off
-chcp 65001 >nul
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0"
-set PYTHONPATH=%CD%\src
+set "PYTHONPATH=%CD%\src"
 
-set DEFAULT_ARGS=--config config.test.toml --reverse-dependencies
-if not "%~1"=="" set DEFAULT_ARGS=
+set "CONFIG_FILE=config.test.toml"
 
-where py >nul 2>nul
-if %errorlevel%==0 (
-    py -3 -u -m dependency_visualizer %DEFAULT_ARGS% %*
-    goto :finish
-)
+echo Запуск с конфигурацией: %CONFIG_FILE%
+echo (Если используется сетевой режим, загрузка пакетов с NuGet может занять до 1 минуты...)
+echo.
 
-where python >nul 2>nul
-if %errorlevel%==0 (
-    python -u -m dependency_visualizer %DEFAULT_ARGS% %*
-    goto :finish
-)
+py -3 -u -m dependency_visualizer --config "%CONFIG_FILE%" %*
 
-echo Python 3.11+ not found. Please install Python and add it to PATH.
-pause
-exit /b 1
-
-:finish
-if %errorlevel% neq 0 (
-    echo.
-    echo Application finished with an error.
+echo.
+if errorlevel 1 (
+    echo Программа завершилась с ошибкой.
+) else (
+    echo Готово!
 )
 pause
 endlocal

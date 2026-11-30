@@ -39,12 +39,8 @@ def _read_toml(path: Path) -> dict:
 def _validate_required(data: dict) -> None:
     """Ensure that all required configuration keys are present."""
     required = {
-        "package_name",
-        "repository",
-        "test_mode",
-        "package_version",
-        "output_file",
-        "ascii_tree",
+        "package_name", "repository", "test_mode",
+        "package_version", "output_file", "ascii_tree",
     }
     missing = sorted(required - data.keys())
     if missing:
@@ -64,17 +60,21 @@ def _validate_repository(repository: str, test_mode: bool) -> None:
     """Validate a local fixture path or a NuGet HTTP repository URL."""
     if test_mode:
         repo_path = Path(repository).expanduser()
-        if not repo_path.is_file():
+        if not repo_path.exists():
             raise ValueError(
-                "В тестовом режиме 'repository' должен указывать на файл."
+                "В тестовом режиме 'repository' должен быть "
+                "путём к существующему тестовому репозиторию."
             )
+        if not repo_path.is_file():
+            raise ValueError("Файл тестового репозитория должен быть файлом.")
         return
 
     parsed_url = urlparse(repository)
     valid_scheme = parsed_url.scheme in {"http", "https"}
     if not valid_scheme or not parsed_url.netloc:
         raise ValueError(
-            "В обычном режиме 'repository' должен быть URL с http/https."
+            "В обычном режиме 'repository' должен быть URL "
+            "с http или https."
         )
 
 
@@ -91,7 +91,8 @@ def _validate_output_file(value: str) -> None:
     valid_name = output_path.name == value
     if not valid_name or output_path.suffix.lower() != ".svg":
         raise ValueError(
-            "Параметр 'output_file' должен быть именем файла .svg."
+            "Параметр 'output_file' должен быть именем файла "
+            "с расширением .svg без пути к папке."
         )
 
 
