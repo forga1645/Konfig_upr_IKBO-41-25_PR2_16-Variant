@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 set PYTHONPATH=%CD%\src
 
-set DEFAULT_ARGS=--config config.toml
+set DEFAULT_ARGS=--config config.test.toml
 if not "%~1"=="" set DEFAULT_ARGS=
 
 where py >nul 2>nul
