@@ -1,4 +1,4 @@
-# Byte-compiled / optimized / DLL files
+# Python cache and bytecode
 __pycache__/
 *.py[cod]
 *$py.class
@@ -6,31 +6,26 @@ __pycache__/
 # Virtual environments
 .venv/
 venv/
-env/
 ENV/
 
-# Testing & coverage
-.pytest_cache/
+# Test and coverage artifacts
 .coverage
 htmlcov/
+.tox/
+.nox/
 
-# IDE & editor directories
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS generated files
-.DS_Store
-Thumbs.db
-
-# Build & distribution artifacts
+# Build artifacts
 build/
 dist/
 *.egg-info/
 
-# Archives
-*.zip
-*.rar
-*.7z
-*.tar.gz
+# IDE and editor settings
+.vscode/
+.idea/
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
