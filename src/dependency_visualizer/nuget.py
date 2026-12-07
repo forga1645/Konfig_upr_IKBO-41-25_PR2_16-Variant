@@ -283,7 +283,8 @@ def resolve_dependency_version(
     base_address = _find_package_base_address(service_index, repository_url)
     package_id = urllib.parse.quote(package_name.lower(), safe="")
     versions_url = urllib.parse.urljoin(
-        base_address, f"{package_id}/index.json")
+        base_address, f"{package_id}/index.json"
+    )
     try:
         payload = json.loads(_http_get(versions_url).decode("utf-8-sig"))
         versions = payload.get("versions", [])
@@ -303,4 +304,3 @@ def resolve_dependency_version(
         return max(matching, key=_version_key)
     except (ValueError, TypeError):
         return matching[-1]
-

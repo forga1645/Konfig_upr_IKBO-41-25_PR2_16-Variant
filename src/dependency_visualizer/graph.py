@@ -110,3 +110,55 @@ def format_graph(result: GraphResult) -> str:
     else:
         lines.extend(["", "Циклические зависимости не обнаружены."])
     return "\n".join(lines)
+
+
+class GraphError(ValueError):
+    """Raised when a requested graph operation cannot be completed."""
+
+
+def find_reverse_dependencies_dfs(
+    result: GraphResult,
+    target: str,
+) -> list[str]:
+    """Return reachable packages that directly depend on *target*."""
+    target_key = target.casefold()
+    actual_target = next(
+        (pkg for pkg in result.edges if pkg.casefold() == target_key),
+        None,
+    )
+    if actual_target is None:
+        raise GraphError(
+            f"Пакет '{target}' отсутствует в построенном графе зависимостей."
+        )
+
+    reverse: list[str] = []
+    visited: set[str] = set()
+
+    def visit(package: str) -> None:
+        """Inspect one vertex and traverse its outgoing edges."""
+        if package in visited:
+            return
+        visited.add(package)
+        deps = result.edges.get(package, [])
+        depends_on_target = any(
+            dep.casefold() == target_key for dep in deps
+        )
+        if depends_on_target and package.casefold() != target_key:
+            if package not in reverse:
+                reverse.append(package)
+        for dependency in deps:
+            visit(dependency)
+
+    visit(result.root)
+    return reverse
+
+
+def format_reverse_dependencies(target: str, packages: list[str]) -> str:
+    """Format direct reverse dependencies for terminal output."""
+    lines = [f"Обратные зависимости пакета '{target}':"]
+    if not packages:
+        lines.append("(в построенном графе таких пакетов нет)")
+    else:
+        lines.extend(f"- {package}" for package in packages)
+    lines.append(f"Всего: {len(packages)}")
+    return "\n".join(lines)
