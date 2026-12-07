@@ -12,10 +12,11 @@ from dependency_visualizer.nuget import (
     fetch_dependencies,
     load_test_dependencies,
     parse_nuspec,
+    resolve_dependency_version,
 )
 
 
-NUSPEC = """<?xml version="1.0"?>
+NUSPEC = '''<?xml version="1.0"?>
 <package xmlns="http://microsoft.com">
   <metadata>
     <id>Example.Library</id>
@@ -31,11 +32,11 @@ NUSPEC = """<?xml version="1.0"?>
       </group>
     </dependencies>
   </metadata>
-</package>"""
+</package>'''
 
 
 class NuGetTests(unittest.TestCase):
-    """Test suite for NuGet V3 retrieval, .nuspec parsing, and fixtures."""
+    """Test suite for NuGet .nuspec parsing, version ranges, and HTTP."""
 
     def test_parse_nuspec_with_framework_groups(self):
         """Extract dependencies across multiple targetFramework groups."""
@@ -57,29 +58,27 @@ class NuGetTests(unittest.TestCase):
         with self.assertRaisesRegex(NuGetError, "XML"):
             parse_nuspec("<package>")
 
-    @patch("dependency_visualizer.nuget._http_get_bytes")
-    def test_fetch_dependencies_from_v3_service_index(self, http_get_bytes):
-        """Fetch dependencies via NuGet V3 service index fallback."""
+    @patch("dependency_visualizer.nuget._http_get")
+    def test_fetch_dependencies_from_v3_service_index(self, http_get):
+        """Fetch dependencies via NuGet V3 PackageBaseAddress resource."""
         service_index = {
             "resources": [{
                 "@id": "https://nuget.org",
                 "@type": "PackageBaseAddress/3.0.0",
             }]
         }
-        http_get_bytes.side_effect = [
+        http_get.side_effect = [
             json.dumps(service_index).encode(),
             NUSPEC.encode(),
         ]
         dependencies = fetch_dependencies(
-            "Example.Library",
-            "1.2.0",
-            "https://nuget.org",
+            "Example.Library", "1.2.0", "https://nuget.org"
         )
         self.assertEqual(len(dependencies), 3)
-        self.assertEqual(http_get_bytes.call_count, 2)
+        self.assertEqual(http_get.call_count, 2)
         self.assertIn(
             "example.library/1.2.0/example.library.nuspec",
-            http_get_bytes.call_args_list[1].args[0],
+            http_get.call_args_list[1].args[0],
         )
 
     def test_load_test_repository_for_exact_version(self):
@@ -87,13 +86,11 @@ class NuGetTests(unittest.TestCase):
         fixture = {
             "packages": {
                 "Example.Library": {
-                    "1.2.0": {
-                        "dependencies": [{
-                            "id": "System.Text.Json",
-                            "version": "8.0.0",
-                            "target_framework": "net8.0",
-                        }]
-                    }
+                    "1.2.0": {"dependencies": [{
+                        "id": "System.Text.Json",
+                        "version": "8.0.0",
+                        "target_framework": "net8.0",
+                    }]}
                 }
             }
         }
@@ -105,6 +102,27 @@ class NuGetTests(unittest.TestCase):
             )
         expected = [Dependency("System.Text.Json", "8.0.0", "net8.0")]
         self.assertEqual(dependencies, expected)
+
+    @patch("dependency_visualizer.nuget._http_get")
+    def test_resolve_dependency_version_uses_highest_matching_range(
+        self, http_get
+    ):
+        """Select the highest available version matching a NuGet interval."""
+        service_index = {"resources": [{
+            "@id": "https://nuget.org",
+            "@type": "PackageBaseAddress/3.0.0",
+        }]}
+        versions = {"versions": ["7.0.0", "8.0.0", "8.1.0", "9.0.0"]}
+        http_get.side_effect = [
+            json.dumps(service_index).encode(),
+            json.dumps(versions).encode(),
+        ]
+        selected = resolve_dependency_version(
+            "System.Text.Json",
+            "[8.0.0, 9.0.0)",
+            "https://nuget.org",
+        )
+        self.assertEqual(selected, "8.1.0")
 
     def test_test_repository_rejects_missing_version(self):
         """Raise NuGetError when requested version is absent in fixture."""

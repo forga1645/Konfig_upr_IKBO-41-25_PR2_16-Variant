@@ -46,26 +46,21 @@ class ConfigTests(unittest.TestCase):
     def test_invalid_repository_url(self):
         """Reject malformed repository URLs in non-test mode."""
         content = VALID_CONFIG.replace(
-            "https://nuget.org",
-            "not-a-url",
+            "https://nuget.org", "not-a-url"
         )
         with self.assertRaisesRegex(ValueError, "repository"):
             load_config(self.write_config(content))
 
     def test_invalid_test_mode_type(self):
         """Reject non-boolean values for test_mode."""
-        content = VALID_CONFIG.replace(
-            "test_mode = false",
-            'test_mode = "no"',
-        )
+        content = VALID_CONFIG.replace("test_mode = false", 'test_mode = "no"')
         with self.assertRaisesRegex(ValueError, "test_mode"):
             load_config(self.write_config(content))
 
     def test_test_repository_must_exist(self):
         """Require the local repository file to exist in test mode."""
         content = VALID_CONFIG.replace(
-            "https://nuget.org",
-            "missing-repository.json",
+            "https://nuget.org", "missing-repository.json"
         ).replace("test_mode = false", "test_mode = true")
         with self.assertRaisesRegex(ValueError, "тестовом режиме"):
             load_config(self.write_config(content))
@@ -73,8 +68,7 @@ class ConfigTests(unittest.TestCase):
     def test_invalid_version(self):
         """Reject invalid package version strings."""
         content = VALID_CONFIG.replace(
-            'package_version = "13.0.3"',
-            'package_version = "??"',
+            'package_version = "13.0.3"', 'package_version = "??"'
         )
         with self.assertRaisesRegex(ValueError, "package_version"):
             load_config(self.write_config(content))
@@ -91,8 +85,7 @@ class ConfigTests(unittest.TestCase):
     def test_invalid_ascii_tree_type(self):
         """Reject non-boolean values for ascii_tree."""
         content = VALID_CONFIG.replace(
-            "ascii_tree = true",
-            'ascii_tree = "yes"',
+            "ascii_tree = true", 'ascii_tree = "yes"'
         )
         with self.assertRaisesRegex(ValueError, "ascii_tree"):
             load_config(self.write_config(content))
