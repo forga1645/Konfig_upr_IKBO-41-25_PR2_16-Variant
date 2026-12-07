@@ -1,6 +1,5 @@
-"""Module execution entry point for python -m dependency_visualizer."""
+"""Allow running the package with python -m."""
 
 from dependency_visualizer.cli import main
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+raise SystemExit(main())
